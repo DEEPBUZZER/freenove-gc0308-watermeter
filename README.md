@@ -2,7 +2,7 @@
 
 **GC0308 camera support by DEEPBUZZER** · Experimental firmware r1 for AI-on-the-Edge Device
 
-[Project website](https://deepbuzzer.github.io/freenove-gc0308-watermeter/) · [Build r1](#build-from-source) · [SHA-256](firmware/SHA256SUMS) · [Source patch](GC0308.patch)
+[Project website](https://deepbuzzer.github.io/freenove-gc0308-watermeter/) · [Download r1](https://raw.githubusercontent.com/DEEPBUZZER/freenove-gc0308-watermeter/main/firmware/Freenove-N8R8-GC0308-r1.bin) · [SHA-256](firmware/SHA256SUMS) · [Source patch](GC0308.patch)
 
 A Freenove ESP32-S3 board can ship with a GC0308 sensor. Stock SLFork v17.4.1 reported `0x106` on our board. We identified the sensor by reading ID `0x9B` twice at SCCB address `0x21`. A probe error alone does not identify a camera.
 
@@ -22,11 +22,11 @@ Only this board and sensor combination was tested. Use a separate checkout for o
 
 ## Install on a matching device
 
-Build the application from the [source patch](#build-from-source) and place your build at `firmware/Freenove-N8R8-GC0308-r1.bin`. Only source code is distributed here. **The build output is an application only.** Writing it at address zero would overwrite the bootloader. It is not a full flash backup or an OTA ZIP.
+**The binary is an application only.** Writing it at address zero would overwrite the bootloader. It is not a full flash backup or an OTA ZIP.
 
 1. For a new board, first follow the [upstream installation guide](https://github.com/Slider0007/AI-on-the-edge-device/blob/v17.4.1-SLFork/docs/Installation/DeviceProvisioning/Manual.md) with the [v17.4.1-SLFork N8R8 package](https://github.com/Slider0007/AI-on-the-edge-device/releases/tag/v17.4.1-SLFork). Keep its bootloader, partitions, SD files and web UI.
 2. Use the UART connector. Back up the entire flash and microSD privately. Confirm your device uses the original [8 MiB layout](https://github.com/Slider0007/AI-on-the-edge-device/blob/v17.4.1-SLFork/code/partitions_8MB.csv) **and boots ota_0 at 0x10000**. If the slot, layout, flash encryption or secure boot settings differ or are unknown, stop. Do not erase the chip.
-3. From the project root, check your own file and record its hash. The original test build is documented in [SHA256SUMS](firmware/SHA256SUMS). Use `Get-FileHash firmware/Freenove-N8R8-GC0308-r1.bin` in PowerShell or `(cd firmware && sha256sum Freenove-N8R8-GC0308-r1.bin)` on Linux.
+3. From the project root, check the downloaded file against [SHA256SUMS](firmware/SHA256SUMS). Use `Get-FileHash firmware/Freenove-N8R8-GC0308-r1.bin` in PowerShell or `(cd firmware && sha256sum -c SHA256SUMS)` on Linux.
 4. With esptool 5.x, replace PORT with your UART port. The first command is for the private backup in step 2. Run the write command only once all checks pass.
 
 ```sh
