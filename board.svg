@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 430" fill="none">
+<defs>
+ <linearGradient id="pcb" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#234451"/><stop offset="1" stop-color="#0a1922"/></linearGradient>
+ <linearGradient id="metal" x1="0" x2=".95" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#bccdd0"/><stop offset=".5" stop-color="#eff6f5"/><stop offset="1" stop-color="#839ca6"/></linearGradient>
+ <radialGradient id="glass" cx=".35" cy=".2" r=".83"><stop stop-color="#739bb2"/><stop offset=".3" stop-color="#224457"/><stop offset=".64" stop-color="#0a0a23"/><stop offset="1" stop-color="#047d81"/></radialGradient>
+ <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#6fbab9" opacity=".4"/></pattern>
+ <pattern id="pins" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="5.6" fill="#d5aa64"/><circle cx="8" cy="8" r="3" fill="#07181f"/></pattern>
+ <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#fea754" stroke-width="2"/></pattern>
+ <g id="usb"><rect x="-3" y="-3" width="54" height="47" rx="5" fill="#071821"/><rect width="52" height="41" rx="4" fill="url(#metal)"/><rect x="39" y="1" width="12" height="39" rx="5" fill="#1e3036"/><path d="M45 8v25" stroke="#a9baba" stroke-width="4"/><path d="M5 10h10m-10 21h10" stroke="#788c97" stroke-width="4"/></g>
+ <g id="switch"><rect width="23" height="23" rx="4" fill="url(#metal)"/><circle cx="11.5" cy="11.5" r="8" fill="#14222d"/></g>
+ <g id="res"><rect width="15" height="7" rx="1" fill="#c6d1d1"/><path d="M3 3.5h9" stroke="#101c23" stroke-width="7"/></g>
+ <filter id="shadow" x="-60%" y="-70%" width="220%" height="260%"><feDropShadow dx="-8" dy="18" stdDeviation="13" flood-color="#02080e" flood-opacity=".56"/></filter>
+</defs>
+<rect width="540" height="430" fill="url(#grid)"/>
+<g stroke="#41958e" opacity=".44"><circle cx="273" cy="218" r="180" stroke-dasharray="3 8"/><circle cx="273" cy="218" r="156"/><path d="M11 217H529M273 12v406" stroke-dasharray="3 7"/></g>
+<g transform="translate(270 217) rotate(-17) translate(-200 -100)" filter="url(#shadow)">
+ <rect x="0" y="9" width="400" height="200" rx="15" fill="#020b12" stroke="#37606a" stroke-width="2"/>
+ <rect width="400" height="200" rx="15" fill="url(#pcb)" stroke="#558592" stroke-width="2"/>
+ <g stroke="#5d8891" stroke-width="1.3" opacity=".6"><path d="M22 18v48l56 56v40l16 16h65M59 18l96 96v28l44 44M135 18l37 37h104l34-34m-143 0 28 28h76l26-26M302 183l-26-26h-66l-65-65V26M311 184l-34-34h-53l-63-63V27M337 18v110l27 27v27M330 18v119l27 27v18"/><path d="M287 106h37l19-19h39M287 113h38l19-19h38"/></g>
+ <rect x="32" y="8" width="336" height="16" fill="url(#pins)"/><rect x="32" y="176" width="336" height="16" fill="url(#pins)"/>
+ <g stroke="#80a1a7" stroke-width="3" fill="#04141e"><circle cx="16" cy="16" r="7"/><circle cx="384" cy="16" r="7"/><circle cx="16" cy="184" r="7"/><circle cx="384" cy="184" r="7"/></g>
+ <rect x="-5" y="40" width="153" height="120" rx="3" fill="#111f29" stroke="#456470"/>
+ <path d="M10 150V52h11v84h10V52h10v84h11V52h16" stroke="#bf995b" stroke-width="4"/>
+ <rect x="54" y="45" width="88" height="110" rx="4" fill="url(#metal)" stroke="#f1f8fa" stroke-width="1.5"/>
+ <g font-family="monospace" font-size="12" fill="#385367" text-anchor="middle" transform="translate(99 100) rotate(-90)"><text font-weight="bold" y="-8">ESP32-S3</text><text font-size="10" y="9">WROOM-1</text><text font-size="9" y="26" letter-spacing="2">N8R8</text></g>
+ <use href="#usb" x="354" y="45"/><use href="#usb" x="354" y="114"/>
+ <use href="#switch" x="317" y="38"/><use href="#switch" x="317" y="139"/>
+ <use href="#res" x="158" y="46"/><use href="#res" x="158" y="59"/><use href="#res" x="158" y="72"/><use href="#res" x="293" y="129"/><use href="#res" x="293" y="143"/>
+ <rect x="315" y="78" width="28" height="44" rx="3" fill="#0b1017" stroke="#627382"/>
+ <rect x="159" y="134" width="18" height="18" rx="3" fill="#e0e7e5"/><circle cx="168" cy="143" r="6" fill="#52e5d0"/>
+ <rect x="200" y="84" width="103" height="47" rx="4" fill="#7e421e"/><rect x="200" y="87" width="103" height="40" fill="url(#lines)"/>
+ <rect x="289" y="72" width="18" height="69" rx="3" fill="#e2e0cd"/><rect x="289" y="74" width="7" height="65" fill="#635540"/>
+ <rect x="186" y="45" width="103" height="114" rx="8" fill="#0b141a" stroke="#396674" stroke-width="2"/>
+ <circle cx="237" cy="102" r="47" fill="#010809" stroke="#63737d" stroke-width="2"/><circle cx="237" cy="99" r="43" fill="#15232e" stroke="#536776" stroke-width="3" stroke-dasharray="2 3"/>
+ <circle cx="237" cy="99" r="35" fill="#05090e" stroke="#597383"/><circle cx="237" cy="99" r="26" fill="url(#glass)" stroke="#50a39c"/>
+ <circle cx="237" cy="99" r="13" fill="#061421"/><ellipse cx="227" cy="87" rx="7" ry="4" fill="#a5f8ee" opacity=".62"/><circle cx="245" cy="109" r="3" fill="#78a8ff"/>
+</g>
+<g stroke="#64f6d2" stroke-width="1.5"><path d="M301 148V59h100M124 302v66h93"/><circle cx="301" cy="148" r="4" fill="#64f6d2"/><circle cx="124" cy="302" r="4" fill="#64f6d2"/></g>
+<g fill="#98f5dc" font-family="monospace" font-size="13" letter-spacing="1"><text x="311" y="50">GC0308</text><text x="132" y="387">ESP32-S3</text></g>
+</svg>

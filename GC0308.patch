@@ -1,0 +1,234 @@
+diff --git a/code/components/camera_ctrl/ClassControlCamera.cpp b/code/components/camera_ctrl/ClassControlCamera.cpp
+index cca777c..39b1ef1 100644
+--- a/code/components/camera_ctrl/ClassControlCamera.cpp
++++ b/code/components/camera_ctrl/ClassControlCamera.cpp
+@@ -49,7 +49,11 @@ static camera_config_t cameraConfig = {
+     .ledc_timer = LEDC_TIMER_0,
+     .ledc_channel = LEDC_CHANNEL_0,
+ 
+-    .pixel_format = PIXFORMAT_JPEG,    // YUV422, GRAYSCALE, RGB565, JPEG
++    #if defined(BOARD_FREENOVE_ESP32S3_N8R8) && CONFIG_GC0308_SUPPORT
++    .pixel_format = PIXFORMAT_RGB565, // GC0308: no on-sensor JPEG
++#else
++    .pixel_format = PIXFORMAT_JPEG,
++#endif
+     .frame_size = FRAMESIZE_VGA,       // QQVGA - UXGA (Do not use sizes above QVGA when not JPEG)
+     .jpeg_quality = 12,                // 0-63 (lower number --> higher quality)
+     .fb_count = 1,                     // Use 1 framebuffer
+@@ -276,6 +280,17 @@ esp_err_t ClassControlCamera::setCameraParameter(const CfgData::SectionTakeImage
+         paramCameraInternal = *(CfgData::SectionTakeImage::Camera *)_paramCamera;
+     }
+ 
++    sensor_t *sensor = esp_camera_sensor_get();
++    if (sensor && sensor->id.PID == GC0308_PID) {
++        // No OV register operations or hardware zoom. Preserve sensor auto-exposure.
++        paramCameraInternal.cameraModel = CAMERA_GC0308;
++        paramCameraInternal.zoomFactor = 1000;
++        int mh = sensor->set_hmirror(sensor, paramCameraInternal.mirrorImage ? 1 : 0);
++        int vf = sensor->set_vflip(sensor, paramCameraInternal.flipImage ? 1 : 0);
++        vTaskDelay(pdMS_TO_TICKS(100));
++        return (mh || vf) ? ESP_FAIL : ESP_OK;
++    }
++
+     // NOTE: Keep this order
+     setImageQuality();
+     setImageSize();
+@@ -623,6 +638,41 @@ void ClassControlCamera::getOutputFrameSize(int &width, int &height)
+ }
+ 
+ 
++// Real frames are big-endian RGB565. Convert directly into the preallocated
++// OCR image so the digit model does not see a lossy JPEG round-trip.
++static bool copyRgb565(const camera_fb_t *frame, CImage &image)
++{
++    CImageLockGuard guard(image);
++    if (!guard.isLocked() || !image.getImgData() || !frame->buf ||
++        frame->width != CAMERA_OUTPUT_WINDOW_SIZE_WIDTH || frame->height != CAMERA_OUTPUT_WINDOW_SIZE_HEIGHT ||
++        frame->len != 2 * frame->width * frame->height ||
++        image.getWidth() != frame->width || image.getHeight() != frame->height ||
++        image.getChannels() != 3 || image.getAllocSize() < 3 * frame->width * frame->height) {
++        return false;
++    }
++    const uint8_t *src = frame->buf;
++    uint8_t *dst = image.getImgData();
++    for (size_t i = 0; i < frame->len; i += 2) {
++        uint8_t r = src[i] >> 3;
++        uint8_t g = ((src[i] & 7) << 3) | (src[i+1] >> 5);
++        uint8_t b = src[i+1] & 31;
++        *dst++ = (r << 3) | (r >> 2);
++        *dst++ = (g << 2) | (g >> 4);
++        *dst++ = (b << 3) | (b >> 2);
++    }
++    return true;
++}
++
++// The driver encoder has a fixed buffer. Never send or store a truncated JPEG.
++static bool encodeMeterJpeg(camera_fb_t *frame, uint8_t **buf, size_t *len)
++{
++    return frame->buf && frame->format == PIXFORMAT_RGB565 &&
++           frame->width == CAMERA_OUTPUT_WINDOW_SIZE_WIDTH && frame->height == CAMERA_OUTPUT_WINDOW_SIZE_HEIGHT &&
++           frame->len == frame->width * frame->height * 2 &&
++           frame2jpg(frame, 82, buf, len) && *buf && *len >= 4 &&
++           (*buf)[0] == 0xff && (*buf)[1] == 0xd8 && (*buf)[*len-2] == 0xff && (*buf)[*len-1] == 0xd9;
++}
++
+ esp_err_t ClassControlCamera::captureToBasisImage(CImage *_image)
+ {
+     if (!cameraInitSuccessful) {
+@@ -657,7 +707,10 @@ esp_err_t ClassControlCamera::captureToBasisImage(CImage *_image)
+         }
+ 
+         if (_image) {
+-            if (_image->loadJpgFromMemory(fb->buf, fb->len, true) != ESP_OK) {
++            bool loaded = (demoMode || fb->format == PIXFORMAT_JPEG)
++                ? (_image->loadJpgFromMemory(fb->buf, fb->len, true) == ESP_OK)
++                : (fb->format == PIXFORMAT_RGB565 && copyRgb565(fb, *_image));
++            if (!loaded) {
+                 esp_camera_fb_return(fb);
+                 xSemaphoreGive(camMutex);
+                 return ESP_FAIL;
+@@ -744,8 +797,12 @@ esp_err_t ClassControlCamera::captureToFile(std::string _file, CfgData::SectionT
+         }
+         else if (ftype.compare("JPG") == 0) {
+             if (fb->format != PIXFORMAT_JPEG) {
+-                if (!frame2jpg(fb, paramCameraInternal.imageQuality, &buf, &bufLen)) {
++                if (!encodeMeterJpeg(fb, &buf, &bufLen)) {
++                    free(buf);
++                    esp_camera_fb_return(fb);
++                    xSemaphoreGive(camMutex);
+                     LogFile.writeToFile(ESP_LOG_ERROR, TAG, "captureToFile: JPEG compression failed");
++                    return ESP_FAIL;
+                 }
+                 converted = true;
+             }
+@@ -782,24 +839,6 @@ esp_err_t ClassControlCamera::captureToFile(std::string _file, CfgData::SectionT
+ }
+ 
+ 
+-static size_t jpgEncodeStream(void *arg, size_t index, const void *data, size_t len)
+-{
+-    jpg_chunking_t *j = (jpg_chunking_t *)arg;
+-
+-    if (!index) {
+-        j->len = 0;
+-    }
+-
+-    if (httpd_resp_send_chunk(j->req, (const char *)data, len) != ESP_OK) {
+-        return 0;
+-    }
+-
+-    j->len += len;
+-
+-    return len;
+-}
+-
+-
+ esp_err_t ClassControlCamera::captureToHTTP(httpd_req_t *_req, CfgData::SectionTakeImage::Camera *_paramCameraTemp,
+                                             CfgData::SectionTakeImage::Flashlight *_paramFlashlightTemp)
+ {
+@@ -865,10 +904,11 @@ esp_err_t ClassControlCamera::captureToHTTP(httpd_req_t *_req, CfgData::SectionT
+                 retVal = httpd_resp_send(_req, (const char *)fb->buf, fb->len);
+             }
+             else {
+-                jpg_chunking_t jchunk = {_req, 0};
+-                retVal = frame2jpg_cb(fb, 80, jpgEncodeStream, &jchunk) ? ESP_OK : ESP_FAIL;
+-                httpd_resp_send_chunk(_req, NULL, 0);
+-                fbLen = jchunk.len;
++                uint8_t *encoded = nullptr;
++                retVal = encodeMeterJpeg(fb, &encoded, &fbLen)
++                    ? httpd_resp_send(_req, (const char *)encoded, fbLen)
++                    : ESP_FAIL;
++                free(encoded);
+             }
+         }
+         esp_camera_fb_return(fb);
+@@ -924,19 +964,27 @@ esp_err_t ClassControlCamera::captureToStream(httpd_req_t *_req, bool _flashligh
+             retVal = ESP_FAIL;
+             break;
+         }
++        uint8_t *encoded = nullptr;
+         fbLen = fb->len;
++        if (fb->format != PIXFORMAT_JPEG && !encodeMeterJpeg(fb, &encoded, &fbLen)) {
++            free(encoded);
++            esp_camera_fb_return(fb);
++            retVal = ESP_FAIL;
++            break;
++        }
+ 
+         if (retVal == ESP_OK) {
+             hlen = snprintf((char *)partBuf, sizeof(partBuf), _STREAM_PART, fbLen);
+             retVal = httpd_resp_send_chunk(_req, (const char *)partBuf, hlen);
+         }
+         if (retVal == ESP_OK) {
+-            retVal = httpd_resp_send_chunk(_req, (const char *)fb->buf, fbLen);
++            retVal = httpd_resp_send_chunk(_req, (const char *)(encoded ? encoded : fb->buf), fbLen);
+         }
+         if (retVal == ESP_OK) {
+             retVal = httpd_resp_send_chunk(_req, _STREAM_BOUNDARY, strlen(_STREAM_BOUNDARY));
+         }
+ 
++        free(encoded);
+         esp_camera_fb_return(fb);
+ 
+         frEnd = esp_timer_get_time();
+diff --git a/code/main/CMakeLists.txt b/code/main/CMakeLists.txt
+index 0be5e22..9cc182f 100644
+--- a/code/main/CMakeLists.txt
++++ b/code/main/CMakeLists.txt
+@@ -20,7 +20,7 @@ if ("${GIT_REV}" STREQUAL "")
+     set(GIT_BRANCH "N/A")
+ else()
+     execute_process(
+-        COMMAND bash -c "git diff --quiet --exit-code || echo +"
++        COMMAND git diff --shortstat
+         OUTPUT_VARIABLE GIT_DIFF)
+     execute_process(
+         COMMAND git rev-parse --abbrev-ref HEAD
+@@ -31,7 +31,7 @@ else()
+ 
+     string(STRIP "${GIT_REV}" GIT_REV)
+     string(SUBSTRING "${GIT_REV}" 1 7 GIT_REV)
+-    string(STRIP "${GIT_DIFF}" GIT_DIFF)
++    set(GIT_DIFF "")
+     string(STRIP "${GIT_BRANCH}" GIT_BRANCH)
+ 
+     string(COMPARE NOTEQUAL "${GIT_TAG}" "" GitTagNotEmpty)
+diff --git a/code/main/version.h b/code/main/version.h
+index e9f2946..a68271e 100644
+--- a/code/main/version.h
++++ b/code/main/version.h
+@@ -48,7 +48,7 @@ std::string getFwVersion(void)
+     else { // Tag is set, ignore branch
+         buf = "Release: " + std::string(GIT_TAG);
+     }
+-    buf = buf + " (Commit: " + std::string(GIT_REV) + ")";
++    buf = buf + " + GC0308-r1 (Commit: " + std::string(GIT_REV) + ")";
+ 
+     return buf;
+ }
+diff --git a/code/platformio.ini b/code/platformio.ini
+index bec3bcd..3864754 100644
+--- a/code/platformio.ini
++++ b/code/platformio.ini
+@@ -27,7 +27,7 @@ build_flags =
+     ;-D ENV_DISABLE_MQTT         ; Software module: Uncomment to disable
+     ;-D ENV_DISABLE_INFLUXDB     ; Software module: Uncomment to disable
+     ;-D ENV_DISABLE_WEBHOOK      ; Software module: Uncomment to disable
+-    ;-D DISABLE_POST_BUILD_TASKS ; Disable post build tasks (WebUI related tasks, etc.)
++    -D DISABLE_POST_BUILD_TASKS ; Disable post build tasks (WebUI related tasks, etc.)
+ extra_scripts = post:scripts/post_build_tasks.py ; Building WebUI (tooltips, hashes, API docs, zip)
+ monitor_speed = 115200
+ monitor_filters = default, esp32_exception_decoder
+diff --git a/code/sdkconfig.defaults b/code/sdkconfig.defaults
+index fe243b3..266854e 100644
+--- a/code/sdkconfig.defaults
++++ b/code/sdkconfig.defaults
+@@ -219,7 +219,7 @@ CONFIG_OV3660_SUPPORT=y
+ CONFIG_OV5640_SUPPORT=y
+ CONFIG_GC2145_SUPPORT=n
+ CONFIG_GC032A_SUPPORT=n
+-CONFIG_GC0308_SUPPORT=n
++CONFIG_GC0308_SUPPORT=y
+ CONFIG_BF3005_SUPPORT=n
+ CONFIG_BF20A6_SUPPORT=n
+ CONFIG_SC030IOT_SUPPORT=n

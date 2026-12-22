@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pio/
+.env*
+*.bin
+!firmware/Freenove-N8R8-GC0308-r1.bin
+*.log
+*.jpg
+*.jpeg
+*.png
+*.pem
+*.key
+config.json
+AI-on-the-edge-device/

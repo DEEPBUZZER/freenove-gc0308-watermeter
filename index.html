@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GC0308 Water Meter · by DEEPBUZZER</title>
+<meta name="description" content="GC0308 camera support for Freenove ESP32-S3 N8R8. Experimental water meter firmware, source patch and local camera test by DEEPBUZZER.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="board.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="#top"><svg width="33" height="33" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 7h12a9 9 0 0 1 0 18H3z" stroke="currentColor" stroke-width="3"/><path d="M9 12v8m5-6v4m5-3v2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>DEEPBUZZER</a>
+<div class="links"><a href="#install" data-en="Install">Installation</a><a href="#test" data-en="Test results">Testbericht</a><a href="https://github.com/DEEPBUZZER/freenove-gc0308-watermeter">GitHub ↗</a></div>
+<div class="lang" role="group" aria-label="Language"><button type="button" lang="de" aria-pressed="true">DE</button><button type="button" lang="en" aria-pressed="false">EN</button></div>
+</nav></header>
+<main id="top">
+<div class="hero wrap">
+<div class="copy">
+<p class="eyebrow"><span class="dot"></span> FIRMWARE R1 &nbsp; / &nbsp; FREENOVE N8R8</p>
+<h1>GC0308<br><span>Water Meter</span></h1>
+<p class="by">by <b>DEEPBUZZER</b></p>
+<p class="intro" data-en="Use the GC0308 that shipped with your ESP32-S3. This build adds still images and a live camera stream to AI-on-the-Edge Device.">Nutze die mitgelieferte GC0308 deines ESP32-S3. Diese Firmware ergänzt AI-on-the-Edge Device um Fotos und Livestreams mit diesem Sensor.</p>
+<div class="buttons"><a class="btn" href="#download"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-en="Build firmware">Zur Anleitung</span></a><a class="btn quiet" href="GC0308.patch" download>Source patch</a></div>
+</div>
+<figure><img src="board.svg" width="540" height="430" alt="ESP32-S3 und GC0308"><figcaption data-en="Schematic illustration · not a wiring diagram">Schematische Ansicht · kein Anschlussplan</figcaption></figure>
+</div>
+<section class="band"><div class="wrap stats">
+<div><small>BOARD</small><strong>ESP32-S3 <em>N8R8</em></strong></div>
+<div><small data-en="SENSOR ID">SENSOR-ID</small><strong>0x9B <em>@ 0x21</em></strong></div>
+<div><small data-en="FRAME SIZE">AUFLÖSUNG</small><strong>640 × 480 <em>px</em></strong></div>
+<div><small data-en="CAMERA CLOCK">KAMERATAKT</small><strong>10 <em>MHz</em></strong></div>
+</div></section>
+<section class="wrap content" id="download">
+<div class="two">
+<div><p class="eyebrow">01 &nbsp; / &nbsp; DOWNLOAD</p>
+<h2 data-en="Check your board first.">Erst das Board prüfen.</h2>
+<p data-en="Use only with the Freenove ESP32-S3 WROOM N8R8, 8 MiB flash, 8 MiB Octal PSRAM and a confirmed GC0308. Error 0x106 alone does not identify the sensor.">Nur für Freenove ESP32-S3 WROOM N8R8 mit 8 MiB Flash, 8 MiB Octal-PSRAM und bestätigter GC0308. Der Fehler 0x106 allein identifiziert den Sensor nicht.</p>
+<p class="warn" data-en="Application only. Never write to 0x0. You need the matching SLFork v17.4.1 bootloader, partition table and SD files.">Nur die Anwendung. Niemals an 0x0 schreiben. Du brauchst den passenden Bootloader, die Partitionstabelle und die SD-Dateien von SLFork v17.4.1.</p></div>
+<aside><div class="file"><b>GC0308-r1</b><span>Source</span></div>
+<a class="btn wide" href="https://github.com/DEEPBUZZER/freenove-gc0308-watermeter#build-from-source" data-en="Build firmware from source ↗">Firmware selbst bauen ↗</a>
+<div class="hashhead"><small>SHA-256</small><button id="copy" type="button" data-en="Copy">Kopieren</button></div>
+<code id="digest">3e31c3fb2db5de53561d7f84d9edca0e0c3376a3cf12ac3ae9e707bc4b84c483</code>
+<div class="check"><label for="bin" data-en="Check the original r1 test build">Originalen r1-Testbuild prüfen</label><input id="bin" type="file" accept=".bin"><output id="result" aria-live="polite" data-en="Rebuilds can differ. The file stays local.">Eigene Builds können abweichen. Die Datei bleibt lokal.</output></div></aside>
+</div>
+</section>
+<section class="wrap content" id="install"><p class="eyebrow">02 &nbsp; / &nbsp; SETUP</p>
+<h2 data-en="Install on the right slot.">Den richtigen Speicherplatz wählen.</h2>
+<ol>
+<li><h3 data-en="Prepare the original firmware">Original vorbereiten</h3><div><p data-en="Start with the N8R8 package from SLFork v17.4.1. Back up the entire flash and microSD first. Keep both backups private.">Starte mit dem N8R8-Paket von SLFork v17.4.1. Sichere zuerst den gesamten Flash und die microSD. Bewahre beide Sicherungen privat auf.</p><a href="https://github.com/Slider0007/AI-on-the-edge-device/releases/tag/v17.4.1-SLFork" data-en="Upstream release ↗">Zum Originalpaket ↗</a></div></li>
+<li><h3 data-en="Verify and flash">Prüfen und flashen</h3><div><p data-en="Check the SHA-256 and confirm the 8 MiB partition layout with ota_0 active at 0x10000. Stop if unsure. Follow the instructions for esptool 5.x.">Prüfe SHA-256 und das 8-MiB-Layout mit aktivem ota_0 bei 0x10000. Bei Unsicherheit hier anhalten. Die Anleitung beschreibt den Ablauf mit esptool 5.x.</p><a href="https://github.com/DEEPBUZZER/freenove-gc0308-watermeter#install-on-a-matching-device" data-en="Installation guide ↗">Installationsanleitung ↗</a></div></li>
+<li><h3 data-en="Check the camera">Kamera testen</h3><div><p data-en="Point the camera at a high-contrast target. Use Python 3.11 and Pillow on your own LAN. Replace DEVICE_IP with your meter’s private IPv4 address. Images stay in memory.">Richte die Kamera auf ein kontrastreiches Motiv. Verwende Python 3.11 und Pillow im eigenen Netz. Ersetze DEVICE_IP durch die lokale IPv4-Adresse des Zählers. Die Bilder bleiben im Arbeitsspeicher.</p><a href="tools/camera_test.py" download data-en="Download test script ↓">Testskript herunterladen ↓</a><pre>python camera_test.py DEVICE_IP</pre></div></li>
+</ol></section>
+<section id="test" class="wrap content two"><div><p class="eyebrow">03 &nbsp; / &nbsp; BENCH TEST</p>
+<h2 data-en="Six frames decoded.">Sechs Bilder dekodiert.</h2>
+<p data-en="The camera passed a bench test with a static target. Digit recognition on an installed meter, long runs and MQTT still need field tests.">Die Kamera hat den Test mit einem statischen Motiv bestanden. Ziffernerkennung am montierten Zähler, Dauerbetrieb und MQTT stehen noch aus.</p>
+<p data-en="For private experiments only. Do not use for billing or leak protection.">Für private Experimente. Nicht für Abrechnungen oder als Leckageschutz verwenden.</p></div>
+<dl><div><dt data-en="Sensor detected">Sensor erkannt</dt><dd>GC0308</dd></div><div><dt data-en="JPEG stills">JPEG-Fotos</dt><dd>3 / 3</dd></div><div><dt>MJPEG-Stream</dt><dd>3 / 3</dd></div><div><dt data-en="Meter reading">Zählerablesung</dt><dd class="pending" data-en="Pending">Ausstehend</dd></div></dl></section>
+</main>
+<footer><div class="wrap"><b>GC0308-r1 by DEEPBUZZER</b><p><span data-en="Unofficial modification for private, non-commercial use. Based on">Inoffizielle Anpassung für private, nicht kommerzielle Nutzung. Basis sind</span> <a href="https://github.com/jomjol/AI-on-the-edge-device">AI-on-the-Edge Device · jomjol</a> &amp; <a href="https://github.com/Slider0007/AI-on-the-edge-device">SLFork · Slider0007</a>.</p><a href="LICENSE.md" data-en="License">Lizenz</a> &nbsp; / &nbsp; <a href="NOTICE.md" data-en="Credits">Quellen</a> &nbsp; / &nbsp; <a href="https://github.com/DEEPBUZZER/freenove-gc0308-watermeter">GitHub ↗</a></div></footer>
+</body></html>
